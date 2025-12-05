@@ -7,39 +7,44 @@ on:
     branches: [ main ]
 
 jobs:
-  build:
-
+  build-and-test:
     runs-on: ubuntu-latest
-
-    services:
-      docker:
-        image: docker:20.10.16
-        options: --privileged
-        ports:
-          - 3000:3000
-          - 8080:80
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v3
 
+    # Installer Node pour le backend
     - name: Set up Node.js
       uses: actions/setup-node@v3
       with:
         node-version: '18'
 
+    # Installer les dépendances backend
     - name: Install backend dependencies
       working-directory: ./backend
       run: npm install
 
-    - name: Build Docker containers
-      run: docker compose -f docker-compose.yml build
+    # Installer Docker (déjà présent sur Ubuntu Actions mais version récente)
+    - name: Set up Docker
+      uses: docker/setup-buildx-action@v2
 
-    - name: Run Docker containers
-      run: docker compose -f docker-compose.yml up -d
-
-    - name: Test backend with curl
+    # Construire et lancer les containers Docker
+    - name: Build and start Docker containers
       run: |
-        sleep 5
-        curl -X POST http://localhost:3000/message -H "Content-Type: application/json" -d '{"message":"bonjour"}'
+        docker compose -f docker-compose.yml build
+        docker compose -f docker-compose.yml up -d
+        sleep 10  # attendre que tout soit prêt
+
+    # Tester le backend
+    - name: Test backend API
+      run: |
+        curl -X POST http://localhost:3000/message \
+        -H "Content-Type: application/json" \
+        -d '{"message":"bonjour"}'
+
+    # Tester que le frontend sert bien la page
+    - name: Test frontend
+      run: |
+        curl -s http://localhost:8080 | grep "<!DOCTYPE html>"
 

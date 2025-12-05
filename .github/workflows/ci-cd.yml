@@ -1,0 +1,45 @@
+name: Chatbot-Girly CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+
+    services:
+      docker:
+        image: docker:20.10.16
+        options: --privileged
+        ports:
+          - 3000:3000
+          - 8080:80
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+
+    - name: Install backend dependencies
+      working-directory: ./backend
+      run: npm install
+
+    - name: Build Docker containers
+      run: docker compose -f docker-compose.yml build
+
+    - name: Run Docker containers
+      run: docker compose -f docker-compose.yml up -d
+
+    - name: Test backend with curl
+      run: |
+        sleep 5
+        curl -X POST http://localhost:3000/message -H "Content-Type: application/json" -d '{"message":"bonjour"}'
+
